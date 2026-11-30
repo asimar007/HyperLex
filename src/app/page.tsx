@@ -9,10 +9,9 @@ import { useChat } from "@/context/ChatProvider";
 
 function LoadingShell() {
   return (
-    <div className="mx-auto max-w-[46rem] px-5 pt-[14vh]" aria-hidden="true">
-      <div className="h-12 w-3/4 animate-pulse rounded-lg bg-rule/70" />
-      <div className="mt-5 h-5 w-1/2 animate-pulse rounded bg-rule/60" />
-      <div className="mt-8 h-20 animate-pulse rounded-2xl bg-rule/50" />
+    <div className="workspace-container" role="status">
+      <span className="sr-only">Loading research workspace</span>
+      <div className="h-[340px] animate-pulse rounded-[24px] bg-rail" aria-hidden="true" />
     </div>
   );
 }
@@ -33,31 +32,27 @@ export default function Home() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-[46rem] flex-col px-5">
-      {/* In-page chat header with direct delete option */}
-      <div className="flex items-center justify-between border-b border-rule/60 py-3">
-        <span className="truncate max-w-[20rem] text-xs font-medium text-muted">
-          {active.title}
-        </span>
+    <div className="workspace-container flex min-h-[calc(100dvh-65px)] flex-col !pt-4 sm:!pt-6">
+      <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
+        <h1 className="section-label">Conversation</h1>
         <button
           type="button"
           onClick={() => {
             if (window.confirm("Delete this chat?")) deleteConversation(active.id);
           }}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:bg-danger/10 hover:text-danger"
-          title="Delete this chat"
+          className="btn-quiet min-h-8 hover:bg-danger/10 hover:text-danger"
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          <span>Delete chat</span>
+          <Trash2 size={14} aria-hidden="true" />
+          Delete chat
         </button>
       </div>
 
       <Thread conversation={active} />
-      <div className="sticky bottom-0 z-10 mt-auto bg-gradient-to-t from-paper from-70% to-paper/0 pb-4 pt-8">
-        <Composer value={input} onChange={setInput} onSubmit={submit} onStop={stop} busy={busyTurnId !== null} />
-        <p className="mt-2 text-center text-xs text-muted">
-          Answers can be wrong. Check the sources before relying on anything important.
-        </p>
+      <div className="sticky bottom-0 z-20 mt-auto bg-gradient-to-t from-paper from-75% to-paper/0 pb-3 pt-5">
+        <div className="max-w-[43rem]">
+          <Composer value={input} onChange={setInput} onSubmit={submit} onStop={stop} busy={busyTurnId !== null} />
+          <p className="mt-2 text-center text-[11px] text-muted">Verify important claims against the sources.</p>
+        </div>
       </div>
     </div>
   );

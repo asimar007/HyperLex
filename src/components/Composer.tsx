@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUp, Square } from "lucide-react";
+import { useId } from "react";
+import { ArrowUp, Globe2, Square } from "lucide-react";
 import { classNames } from "@/lib/utils";
 
 interface ComposerProps {
@@ -9,7 +10,6 @@ interface ComposerProps {
   onSubmit: () => void;
   onStop: () => void;
   busy: boolean;
-  autoFocus?: boolean;
   large?: boolean;
   placeholder?: string;
 }
@@ -20,66 +20,50 @@ export default function Composer({
   onSubmit,
   onStop,
   busy,
-  autoFocus,
   large,
-  placeholder = "Ask a follow-up",
+  placeholder = "Ask a follow-up…",
 }: ComposerProps) {
+  const id = useId();
   const canSend = value.trim().length > 0 && !busy;
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         if (canSend) onSubmit();
       }}
-      className={classNames(
-        "relative rounded-2xl border border-rule bg-surface shadow-[0_1px_2px_rgb(var(--ink)/0.06),0_8px_24px_-12px_rgb(var(--ink)/0.18)] transition-colors focus-within:border-accent/60",
-        large ? "p-3" : "p-2"
-      )}
+      className={classNames("composer", large ? "composer-large" : "composer-compact")}
     >
-      <label htmlFor="composer" className="sr-only">
-        Your question
-      </label>
+      <label htmlFor={id} className="sr-only">Your question</label>
       <textarea
-        id="composer"
+        id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
             if (canSend) onSubmit();
           }
         }}
         rows={1}
-        autoFocus={autoFocus}
         placeholder={placeholder}
         maxLength={2000}
-        className={classNames(
-          // field-sizing grows the box with the text, up to max-h
-          "block max-h-[220px] w-full resize-none bg-transparent pr-12 [field-sizing:content] text-ink placeholder:text-muted/80 focus:outline-none",
-          large ? "min-h-[3.5rem] px-2 py-1.5 text-lg" : "min-h-[2.5rem] px-2 py-2 text-base"
-        )}
+        className="block max-h-[180px] w-full min-w-0 resize-none bg-transparent text-base leading-6 text-ink placeholder:text-muted [field-sizing:content] focus:outline-none"
       />
-      <div className="absolute bottom-2.5 right-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        {large && (
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-accent/10 px-2 py-1.5 text-xs font-semibold text-accent">
+            <Globe2 size={14} aria-hidden="true" />
+            Search the web
+          </span>
+        )}
         {busy ? (
-          <button
-            type="button"
-            onClick={onStop}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper transition-opacity hover:opacity-85"
-            aria-label="Stop answering"
-            title="Stop"
-          >
-            <Square className="h-3.5 w-3.5 fill-current" />
+          <button type="button" onClick={onStop} className="composer-submit bg-ink text-paper" aria-label="Stop answering" title="Stop answering">
+            <Square size={13} fill="currentColor" />
           </button>
         ) : (
-          <button
-            type="submit"
-            disabled={!canSend}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-30"
-            aria-label="Ask"
-            title="Ask (Enter)"
-          >
-            <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+          <button type="submit" disabled={!canSend} className="composer-submit bg-accent text-accent-ink" aria-label="Ask" title="Ask (Enter)">
+            <ArrowUp size={19} strokeWidth={2.3} />
           </button>
         )}
       </div>

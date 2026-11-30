@@ -2,44 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
-  HyperLex tokens.
-  Paper and ink for reading, a deep ink blue for actions,
-  and a highlighter yellow reserved for citations.
-*/
 :root {
-  --paper: 245 246 248; /* #F5F6F8 */
-  --surface: 255 255 255; /* #FFFFFF */
-  --ink: 20 33 61; /* #14213D */
-  --muted: 91 100 117; /* #5B6475 */
-  --rule: 223 227 234; /* #DFE3EA */
-  --accent: 29 63 175; /* #1D3FAF */
+  --paper: 248 249 246;
+  --surface: 255 255 253;
+  --rail: 241 244 238;
+  --ink: 25 44 38;
+  --muted: 88 108 99;
+  --rule: 218 226 218;
+  --accent: 18 105 81;
   --accent-ink: 255 255 255;
-  --marker: 255 228 92; /* #FFE45C */
-  --marker-ink: 20 33 61;
-  --danger: 180 35 24; /* #B42318 */
+  --marker: 247 224 132;
+  --marker-ink: 57 41 11;
+  --danger: 171 44 38;
+  --news-ink: #9a3412;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --paper: 15 20 32; /* #0F1420 */
-    --surface: 23 30 46; /* #171E2E */
-    --ink: 230 233 240; /* #E6E9F0 */
-    --muted: 152 162 180; /* #98A2B4 */
-    --rule: 44 54 76; /* #2C364C */
-    --accent: 147 170 255; /* #93AAFF */
-    --accent-ink: 15 20 32;
-    --marker: 234 208 60; /* #EAD03C */
-    --marker-ink: 15 20 32;
-    --danger: 255 140 128; /* #FF8C80 */
+  :root:not([data-theme="light"]) {
+    --paper: 17 25 24;
+    --surface: 25 36 33;
+    --rail: 22 32 29;
+    --ink: 229 239 233;
+    --muted: 164 184 174;
+    --rule: 54 73 66;
+    --accent: 129 220 181;
+    --accent-ink: 15 41 32;
+    --marker: 224 187 81;
+    --marker-ink: 42 31 10;
+    --danger: 255 146 135;
+    --news-ink: #fdba74;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: 17 25 24;
+  --surface: 25 36 33;
+  --rail: 22 32 29;
+  --ink: 229 239 233;
+  --muted: 164 184 174;
+  --rule: 54 73 66;
+  --accent: 129 220 181;
+  --accent-ink: 15 41 32;
+  --marker: 224 187 81;
+  --marker-ink: 42 31 10;
+  --danger: 255 146 135;
+  --news-ink: #fdba74;
+  color-scheme: dark;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-paper font-sans text-ink antialiased;
@@ -67,6 +83,96 @@
     @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-rule/60 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40;
   }
 
+
+  .btn-secondary {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-rule bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .feed-filter {
+    @apply rounded-lg px-2.5 py-2 text-sm font-semibold text-muted transition-colors hover:bg-rail hover:text-ink sm:px-4;
+  }
+  .feed-filter[aria-pressed="true"] {
+    @apply bg-accent text-accent-ink;
+  }
+  .brand-mark {
+    @apply grid h-[33px] w-[33px] shrink-0 place-items-center rounded-[10px] bg-accent text-accent-ink;
+  }
+  .icon-button {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-accent/10 hover:text-accent;
+  }
+  .nav-item {
+    @apply flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-accent/5 hover:text-ink;
+  }
+  .nav-item[aria-current] {
+    @apply bg-accent/10 font-semibold text-accent;
+  }
+  .section-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.13em] text-muted;
+  }
+  .workspace-container {
+    @apply mx-auto max-w-[1192px] px-4 pt-5 sm:px-7 sm:pt-8 xl:px-10 xl:pt-9;
+  }
+  .research-hero {
+    @apply relative isolate overflow-hidden rounded-[24px] px-5 py-8 sm:px-9 sm:py-10 xl:px-12 xl:py-11;
+    background-color: #123730;
+    background-image: linear-gradient(90deg, #102e29 0%, rgba(16, 46, 41, 0.91) 29%, rgba(16, 46, 41, 0.45) 61%, rgba(16, 46, 41, 0.07) 100%), url("/research-coast.webp");
+    background-position: center, 65% center;
+    background-size: cover;
+  }
+  .hero-title {
+    @apply font-serif text-[clamp(2.25rem,5vw,4.25rem)] font-medium leading-[1.04] tracking-[-0.061em] text-[#f5faf3];
+    font-optical-sizing: auto;
+  }
+  .hero-title em {
+    @apply font-normal text-[#b8e5ce];
+  }
+  .news-mark { color: var(--news-ink); }
+  .panel-heading {
+    @apply text-[21px] font-bold leading-tight tracking-[-0.045em] text-ink;
+  }
+  .landing-grid {
+    display: grid;
+    gap: 1.75rem;
+  }
+  @media (min-width: 800px) and (max-width: 1023px), (min-width: 1170px) {
+    .landing-grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 639px) {
+    .research-hero {
+      background-image: linear-gradient(90deg, rgba(16, 46, 41, 0.96), rgba(16, 46, 41, 0.65)), url("/research-coast.webp");
+    }
+  }
+  .prompt-card {
+    @apply relative h-full w-full rounded-2xl border border-rule bg-surface p-3.5 text-left transition-colors hover:border-accent/40 hover:bg-accent/5;
+  }
+  .prompt-icon {
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent/10 text-accent;
+  }
+  .prompt-icon[data-tone="gold"] { @apply bg-amber-500/15 text-amber-800; }
+  .prompt-icon[data-tone="violet"] { @apply bg-violet-500/10 text-violet-700; }
+  .prompt-icon[data-tone="blue"] { @apply bg-sky-500/10 text-sky-800; }
+  .prompt-icon[data-tone="rose"] { @apply bg-rose-500/10 text-rose-700; }
+
+  .composer {
+    @apply rounded-2xl border border-rule bg-surface shadow-[0_3px_16px_-5px_rgb(var(--ink)/0.2)] transition-shadow focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25;
+  }
+  .composer-large {
+    @apply grid gap-2 p-2.5;
+  }
+  .composer-large textarea {
+    @apply min-h-[40px] px-2.5 py-2;
+  }
+  .composer-compact {
+    @apply flex items-end gap-2 p-2.5;
+  }
+  .composer-compact textarea {
+    @apply min-h-[40px] px-2 py-2;
+  }
+  .composer-submit {
+    @apply grid h-10 w-10 place-items-center rounded-[11px] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
   /* Working indicator */
   .pulse-dot {
     @apply inline-block h-2 w-2 rounded-full bg-accent;
@@ -75,7 +181,7 @@
 
   /* ---------- Answer typography ---------- */
   .answer {
-    @apply max-w-[40rem] font-serif text-[17px] leading-[1.75] text-ink;
+    @apply max-w-[43rem] break-words font-serif text-[17px] leading-[1.75] text-ink;
     font-optical-sizing: auto;
   }
   .answer > :first-child {
@@ -163,7 +269,7 @@
     animation: caret-blink 1s steps(1) infinite;
   }
 
-  /* ---------- Citations: the one loud element ---------- */
+  /* ---------- Citations ---------- */
   /*
     Both wrapper and chip are plain inline boxes, not inline-blocks: with no space
     before the chip, "banks" + "2" + "." can't be split across lines.
@@ -234,4 +340,26 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.theme-sun {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-sun { display: block; }
+  :root:not([data-theme="light"]) .theme-moon { display: none; }
+}
+:root[data-theme="dark"] .theme-sun { display: block; }
+:root[data-theme="dark"] .theme-moon { display: none; }
+
+:root[data-theme="dark"] .prompt-icon[data-tone="gold"] { color: #fcd34d; }
+:root[data-theme="dark"] .prompt-icon[data-tone="violet"] { color: #c4b5fd; }
+:root[data-theme="dark"] .prompt-icon[data-tone="blue"] { color: #7dd3fc; }
+:root[data-theme="dark"] .prompt-icon[data-tone="rose"] { color: #fda4af; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .prompt-icon[data-tone="gold"] { color: #fcd34d; }
+  :root:not([data-theme="light"]) .prompt-icon[data-tone="violet"] { color: #c4b5fd; }
+  :root:not([data-theme="light"]) .prompt-icon[data-tone="blue"] { color: #7dd3fc; }
+  :root:not([data-theme="light"]) .prompt-icon[data-tone="rose"] { color: #fda4af; }
 }

@@ -9,6 +9,7 @@ const config: Config = {
     extend: {
       colors: {
         paper: token("paper"),
+        rail: token("rail"),
         surface: token("surface"),
         ink: token("ink"),
         muted: token("muted"),

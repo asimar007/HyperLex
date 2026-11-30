@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { Newspaper, Plus, Search, Trash2 } from "lucide-react";
+import { Compass, History, MessageSquare, Newspaper, Plus, Trash2 } from "lucide-react";
 import { useChat } from "@/context/ChatProvider";
 import { classNames } from "@/lib/utils";
+import Logo from "./Logo";
 
-export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const recentHeading = useId();
   const { hydrated, conversations, activeId, busyTurnId, setActiveId, deleteConversation } = useChat();
 
   const recent = useMemo(
@@ -16,80 +18,82 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     [conversations]
   );
 
-  const navItem = (active: boolean) =>
-    classNames(
-      "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-      active ? "bg-rule/70 text-ink" : "text-muted hover:bg-rule/50 hover:text-ink"
-    );
+  const newResearch = () => {
+    setActiveId(null);
+    onNavigate?.();
+  };
 
   return (
-    <nav className="flex h-full flex-col gap-5 p-3" aria-label="Main">
-      <Link
-        href="/"
-        className="btn-primary w-full justify-start"
-        onClick={() => {
-          setActiveId(null);
-          onNavigate();
-        }}
-      >
-        <Plus className="h-4 w-4" />
+    <nav className="flex h-full flex-col px-4 pb-5" aria-label="Main navigation">
+      <div className="flex h-[65px] shrink-0 items-center px-2">
+        <Link href="/" onClick={newResearch} aria-label="HyperLex home">
+          <Logo />
+        </Link>
+      </div>
+
+      <Link href="/" className="btn-primary mt-5 min-h-11 w-full justify-start rounded-xl px-3.5" onClick={newResearch}>
+        <Plus size={18} aria-hidden="true" />
         New research
       </Link>
 
-      <ul className="space-y-0.5">
-        <li>
-          <Link href="/" className={navItem(pathname === "/")} onClick={onNavigate}>
-            <Search className="h-4 w-4" />
-            Research
-          </Link>
-        </li>
-        <li>
-          <Link href="/hackernews" className={navItem(pathname === "/hackernews")} onClick={onNavigate}>
-            <Newspaper className="h-4 w-4" />
-            Hacker News
-          </Link>
-        </li>
+      <ul className="mt-6 space-y-1">
+        {[
+          { href: "/", label: "Research", icon: Compass, onClick: newResearch },
+          { href: "/hackernews", label: "Hacker News", icon: Newspaper, onClick: onNavigate },
+        ].map(({ href, label, icon: Icon, onClick }) => {
+          const selected = pathname === href;
+          return (
+            <li key={href}>
+              <Link href={href} className="nav-item" aria-current={selected ? "page" : undefined} onClick={onClick}>
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
 
-      <section className="flex min-h-0 flex-1 flex-col" aria-labelledby="recent-heading">
-        <h2 id="recent-heading" className="px-3 pb-2 text-xs font-semibold text-muted">
-          Recent
-        </h2>
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      <section className="mt-6 flex min-h-0 flex-1 flex-col border-t border-rule pt-5" aria-labelledby={recentHeading}>
+        <h2 id={recentHeading} className="section-label px-2.5">History</h2>
+        <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-1">
           {hydrated && recent.length === 0 && (
-            <p className="px-3 text-sm leading-relaxed text-muted">Questions you ask are saved here, in this browser.</p>
+            <div className="flex items-start gap-2.5 rounded-xl px-2 py-2.5 text-[13px] leading-5 text-muted">
+              <History size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <p>Your research history will appear here.</p>
+            </div>
           )}
-          <ul className="space-y-0.5">
-            {recent.map((c) => {
-              const isActive = pathname === "/" && c.id === activeId;
-              const isWorking = c.turns.some((t) => t.id === busyTurnId);
+          <ul className="space-y-1">
+            {recent.map((conversation) => {
+              const isActive = pathname === "/" && conversation.id === activeId;
+              const isWorking = conversation.turns.some((turn) => turn.id === busyTurnId);
               return (
-                <li key={c.id} className="group relative">
+                <li key={conversation.id} className="group relative">
                   <Link
                     href="/"
                     onClick={() => {
-                      setActiveId(c.id);
-                      onNavigate();
+                      setActiveId(conversation.id);
+                      onNavigate?.();
                     }}
-                    className={classNames(
-                      "flex w-full items-center gap-2 rounded-lg py-2 pl-3 pr-9 text-left text-sm transition-colors",
-                      isActive ? "bg-rule/70 text-ink" : "text-muted hover:bg-rule/50 hover:text-ink"
-                    )}
-                    aria-current={isActive ? "page" : undefined}
+                    className={classNames("nav-item min-h-10 gap-2.5 px-2 pr-10 text-[13px]", isActive && "bg-accent/10 text-accent")}
+                    aria-current={isActive ? "true" : undefined}
+                    title={conversation.title}
                   >
-                    {isWorking && <span className="pulse-dot shrink-0" aria-label="Working" />}
-                    <span className="truncate">{c.title}</span>
+                    {isWorking ? (
+                      <span className="pulse-dot mx-1 shrink-0" role="img" aria-label="Working" />
+                    ) : (
+                      <MessageSquare size={15} className="shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{conversation.title}</span>
                   </Link>
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Delete "${c.title}"?`)) deleteConversation(c.id);
+                      if (window.confirm(`Delete "${conversation.title}"?`)) deleteConversation(conversation.id);
                     }}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted opacity-0 transition-opacity hover:bg-rule hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-                    aria-label={`Delete ${c.title}`}
-                    title="Delete chat"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                    aria-label={`Delete ${conversation.title}`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 size={14} />
                   </button>
                 </li>
               );

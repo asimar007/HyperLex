@@ -20,14 +20,20 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F6F8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F1420" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#111918" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try {
+          const theme = localStorage.getItem("hyperlex_theme");
+          if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        } catch {}` }} />
+      </head>
       {/* Browser extensions (e.g. Grammarly) add attributes to <body> before hydration */}
       <body suppressHydrationWarning>
         <ChatProvider>

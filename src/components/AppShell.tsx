@@ -2,36 +2,43 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronRight, Moon, PanelLeft, Sun, X } from "lucide-react";
 import Logo from "./Logo";
 import Sidebar from "./Sidebar";
 import { useChat } from "@/context/ChatProvider";
 import { classNames } from "@/lib/utils";
 
-const DESKTOP = "(min-width: 1024px)";
-
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { setActiveId } = useChat();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { active, setActiveId } = useChat();
   const [desktopOpen, setDesktopOpen] = useState(true);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const isNews = pathname === "/hackernews";
+  const isThread = !isNews && active !== null;
 
-  // Close the drawer after navigating
-  useEffect(() => setMobileOpen(false), [pathname]);
+  const closeDrawer = () => drawer.current?.close();
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnResize = () => {
+      if (desktop.matches) drawer.current?.close();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    desktop.addEventListener("change", closeOnResize);
+    return () => desktop.removeEventListener("change", closeOnResize);
   }, []);
 
-  const toggleSidebar = useCallback(() => {
-    if (window.matchMedia(DESKTOP).matches) setDesktopOpen((v) => !v);
-    else setMobileOpen((v) => !v);
-  }, []);
+  const toggleTheme = () => {
+    const root = document.documentElement;
+    const dark = getComputedStyle(root).colorScheme === "dark";
+    const theme = dark ? "light" : "dark";
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem("hyperlex_theme", theme);
+    } catch {
+      // Theme switching still works when storage is unavailable.
+    }
+  };
 
   return (
     <div className="min-h-screen">
@@ -42,48 +49,80 @@ export default function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b border-rule bg-paper/90 px-3 backdrop-blur">
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          className="rounded-md p-2 text-muted transition-colors hover:bg-rule/60 hover:text-ink"
-          aria-label="Toggle sidebar"
-          aria-controls="sidebar"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        <Link
-          href="/"
-          onClick={() => setActiveId(null)}
-          className="rounded-md px-1 py-1"
-          aria-label="HyperLex, start new research"
-        >
-          <Logo />
-        </Link>
-      </header>
-
-      {/* Mobile backdrop */}
-      <div
-        aria-hidden="true"
-        onClick={() => setMobileOpen(false)}
-        className={classNames(
-          "fixed inset-x-0 bottom-0 top-14 z-30 bg-ink/30 transition-opacity lg:hidden",
-          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        )}
-      />
-
       <aside
-        id="sidebar"
+        id="desktop-sidebar"
         className={classNames(
-          "fixed bottom-0 left-0 top-14 z-40 w-72 border-r border-rule bg-paper transition-[transform,visibility] duration-200 lg:w-64",
-          mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full",
-          desktopOpen ? "lg:visible lg:translate-x-0" : "lg:invisible lg:-translate-x-full"
+          "fixed inset-y-0 left-0 z-40 hidden w-[248px] border-r border-rule bg-rail transition-[transform,visibility] duration-200 lg:block",
+          !desktopOpen && "invisible -translate-x-full"
         )}
       >
-        <Sidebar onNavigate={() => setMobileOpen(false)} />
+        <Sidebar />
       </aside>
 
-      <div className={classNames("pt-14 transition-[padding] duration-200", desktopOpen && "lg:pl-64")}>
+      <dialog
+        ref={drawer}
+        id="mobile-sidebar"
+        aria-label="Navigation"
+        className="drawer fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(19rem,85vw)] max-w-none border-r border-rule bg-rail p-0 text-ink backdrop:bg-black/40 lg:hidden"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDrawer();
+        }}
+      >
+        <Sidebar onNavigate={closeDrawer} />
+        <button type="button" onClick={closeDrawer} className="icon-button absolute right-4 top-4" aria-label="Close navigation">
+          <X size={19} />
+        </button>
+      </dialog>
+
+      <div className={classNames("transition-[padding] duration-200", desktopOpen && "lg:pl-[248px]")}>
+        <header className="sticky top-0 z-30 flex h-[65px] items-center justify-between gap-3 border-b border-rule bg-paper/95 px-4 backdrop-blur md:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDesktopOpen((open) => !open)}
+              className="icon-button hidden lg:inline-flex"
+              aria-label={desktopOpen ? "Hide sidebar" : "Show sidebar"}
+              aria-expanded={desktopOpen}
+              aria-controls="desktop-sidebar"
+            >
+              <PanelLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => drawer.current?.showModal()}
+              className="icon-button lg:hidden"
+              aria-label="Open navigation"
+              aria-haspopup="dialog"
+              aria-controls="mobile-sidebar"
+            >
+              <PanelLeft size={19} />
+            </button>
+            {!desktopOpen && (
+              <Link href="/" onClick={() => setActiveId(null)} className="hidden shrink-0 lg:inline-flex">
+                <Logo />
+              </Link>
+            )}
+            <Link href="/" onClick={() => setActiveId(null)} className="shrink-0 lg:hidden">
+              <Logo />
+            </Link>
+            <div className="hidden min-w-0 items-center gap-2 border-l border-rule pl-3 text-sm text-muted lg:flex">
+              {isThread ? (
+                <>
+                  <Link href="/" onClick={() => setActiveId(null)} className="hover:text-accent">Research</Link>
+                  <ChevronRight size={13} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate font-medium text-ink" title={active.title}>{active.title}</span>
+                </>
+              ) : (
+                <span className="font-medium text-ink">{isNews ? "Hacker News" : "Research"}</span>
+              )}
+            </div>
+          </div>
+          <button type="button" onClick={toggleTheme} className="icon-button border border-rule bg-surface" aria-label="Toggle color theme" title="Toggle color theme">
+            <Moon size={17} className="theme-moon" />
+            <Sun size={17} className="theme-sun" />
+          </button>
+        </header>
+
         <main id="main">{children}</main>
       </div>
     </div>

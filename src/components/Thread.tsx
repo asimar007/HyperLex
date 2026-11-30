@@ -22,7 +22,11 @@ export default function Thread({ conversation }: { conversation: Conversation })
     if (turnCount > prev.count) {
       // A new question was asked: bring it to the top of the view
       const last = conversation.turns[turnCount - 1];
-      document.getElementById(`turn-${last.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById(`turn-${last.id}`)?.scrollIntoView({
+        behavior: reducedMotion ? "instant" : "smooth",
+        block: "start",
+      });
     }
   }, [conversation.id, conversation.turns, turnCount]);
 
