@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Conversation, HistoryItem, Turn } from "@/types";
@@ -48,6 +49,15 @@ function historyFrom(turns: Turn[]): HistoryItem[] {
     .map((t) => ({ query: t.query, answer: splitAnswer(t.answer).answer }));
 }
 
+const noSubscribe = () => () => {};
+
+function loadSaved(): { conversations: Conversation[]; activeId: string | null } {
+  if (typeof window === "undefined") return { conversations: [], activeId: null };
+  const conversations = loadConversations();
+  const activeId = loadActiveId();
+  return { conversations, activeId: conversations.some((c) => c.id === activeId) ? activeId : null };
+}
+
 function errorMessage(err: unknown): string {
   if (err instanceof TypeError) return "Couldn't reach the server. Check your connection and try again.";
   if (err instanceof Error && err.message) return err.message;
@@ -55,25 +65,14 @@ function errorMessage(err: unknown): string {
 }
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const [hydrated, setHydrated] = useState(false);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // false on the server and during hydration, true afterwards
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const [saved] = useState(loadSaved);
+  const [conversations, setConversations] = useState(saved.conversations);
+  const [activeId, setActiveId] = useState(saved.activeId);
   const [busyTurnId, setBusyTurnId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const conversationsRef = useRef(conversations);
-  const activeIdRef = useRef(activeId);
-  conversationsRef.current = conversations;
-  activeIdRef.current = activeId;
-
-  // Load saved conversations once, in the browser
-  useEffect(() => {
-    const saved = loadConversations();
-    const savedActive = loadActiveId();
-    setConversations(saved);
-    setActiveId(saved.some((c) => c.id === savedActive) ? savedActive : null);
-    setHydrated(true);
-  }, []);
 
   // Save after changes settle, not on every streamed token
   useEffect(() => {
@@ -215,7 +214,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       const existing = options.newConversation
         ? undefined
-        : conversationsRef.current.find((c) => c.id === activeIdRef.current);
+        : conversations.find((c) => c.id === activeId);
 
       if (existing) {
         const history = historyFrom(existing.turns);
@@ -238,12 +237,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         void runTurn(conversation.id, turn, []);
       }
     },
-    [runTurn]
+    [conversations, activeId, runTurn]
   );
 
   const retry = useCallback(
     (turnId: string) => {
-      const conversation = conversationsRef.current.find((c) => c.turns.some((t) => t.id === turnId));
+      const conversation = conversations.find((c) => c.turns.some((t) => t.id === turnId));
       if (!conversation) return;
       const index = conversation.turns.findIndex((t) => t.id === turnId);
       const original = conversation.turns[index];
@@ -260,36 +259,38 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       patchTurn(conversation.id, turnId, fresh);
       void runTurn(conversation.id, fresh, historyFrom(conversation.turns.slice(0, index)));
     },
-    [patchTurn, runTurn]
+    [conversations, patchTurn, runTurn]
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
   const deleteConversation = useCallback(
     (id: string) => {
-      const conversation = conversationsRef.current.find((c) => c.id === id);
+      const conversation = conversations.find((c) => c.id === id);
       if (conversation?.turns.some((t) => t.id === busyTurnId)) abortRef.current?.abort();
       setConversations((prev) => prev.filter((c) => c.id !== id));
-      if (activeIdRef.current === id) setActiveId(null);
+      if (activeId === id) setActiveId(null);
     },
-    [busyTurnId]
+    [conversations, activeId, busyTurnId]
   );
 
-  const value = useMemo<ChatContextValue>(
-    () => ({
+  const value = useMemo<ChatContextValue>(() => {
+    // Hide saved chats until hydration ends, so the first client render matches the server HTML
+    const shown = hydrated ? conversations : [];
+    const shownId = hydrated ? activeId : null;
+    return {
       hydrated,
-      conversations,
-      active: conversations.find((c) => c.id === activeId) ?? null,
-      activeId,
+      conversations: shown,
+      active: shown.find((c) => c.id === shownId) ?? null,
+      activeId: shownId,
       busyTurnId,
       ask,
       retry,
       stop,
       setActiveId,
       deleteConversation,
-    }),
-    [hydrated, conversations, activeId, busyTurnId, ask, retry, stop, deleteConversation]
-  );
+    };
+  }, [hydrated, conversations, activeId, busyTurnId, ask, retry, stop, deleteConversation]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
