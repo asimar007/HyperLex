@@ -6,15 +6,7 @@ import Composer from "@/components/Composer";
 import Landing from "@/components/Landing";
 import Thread from "@/components/Thread";
 import { useChat } from "@/context/ChatProvider";
-
-function LoadingShell() {
-  return (
-    <div className="workspace-container" role="status">
-      <span className="sr-only">Loading research workspace</span>
-      <div className="h-[340px] animate-pulse rounded-[24px] bg-rail" aria-hidden="true" />
-    </div>
-  );
-}
+import Loading from "./loading";
 
 export default function Home() {
   const { hydrated, active, busyTurnId, ask, stop, deleteConversation } = useChat();
@@ -25,7 +17,7 @@ export default function Home() {
     setInput("");
   };
 
-  if (!hydrated) return <LoadingShell />;
+  if (!hydrated) return <Loading />;
 
   if (!active || active.turns.length === 0) {
     return <Landing input={input} setInput={setInput} onSubmit={submit} />;
