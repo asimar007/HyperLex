@@ -14,7 +14,14 @@ import {
 import type { Conversation, HistoryItem, Turn } from "@/types";
 import { readEvents } from "@/lib/stream";
 import { splitAnswer } from "@/lib/citations";
-import { loadActiveId, loadConversations, saveActiveId, saveConversations } from "@/lib/storage";
+import {
+  CONVERSATIONS_KEY,
+  loadActiveId,
+  loadConversations,
+  readConversations,
+  saveActiveId,
+  saveConversations,
+} from "@/lib/storage";
 import { uid } from "@/lib/utils";
 
 interface AskOptions {
@@ -74,12 +81,39 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const abortRef = useRef<AbortController | null>(null);
 
-  // Save after changes settle, not on every streamed token
+  // Save after changes settle, not on every streamed token; save at once when the page is hidden or closed
   useEffect(() => {
     if (!hydrated) return;
-    const timer = window.setTimeout(() => saveConversations(conversations), 400);
-    return () => window.clearTimeout(timer);
+    const save = () => saveConversations(conversations);
+    const saveIfHidden = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    const timer = window.setTimeout(save, 400);
+    document.addEventListener("visibilitychange", saveIfHidden);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", saveIfHidden);
+    };
   }, [conversations, hydrated]);
+
+  // Another tab saved its chats: adopt them, so this tab's next save doesn't overwrite them.
+  // shortcut: syncs the whole list, so a change made here less than 400 ms before the other tab saved can be lost; merge per chat if that shows up.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== CONVERSATIONS_KEY) return;
+      const incoming = readConversations();
+      setConversations((prev) => {
+        // Keep this tab's copy of the chat it is answering; the stored copy is behind it
+        const busy = busyTurnId ? prev.find((c) => c.turns.some((t) => t.id === busyTurnId)) : undefined;
+        if (!busy) return incoming;
+        return incoming.some((c) => c.id === busy.id)
+          ? incoming.map((c) => (c.id === busy.id ? busy : c))
+          : [busy, ...incoming];
+      });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [busyTurnId]);
 
   useEffect(() => {
     if (hydrated) saveActiveId(activeId);
@@ -130,7 +164,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: turn.query, searchHint: turn.searchHint, history }),
+          body: JSON.stringify({
+            query: turn.query,
+            searchHint: turn.searchHint,
+            history,
+            // The user's own date, so "today" questions don't use the server's UTC date
+            date: new Date().toLocaleDateString("en-US", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+          }),
           signal: controller.signal,
         });
 
@@ -154,7 +199,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               break;
             case "delta":
               answer += event.content;
-              if (flushTimer === null) flushTimer = window.setTimeout(flush, 50);
+              if (flushTimer === null) flushTimer = window.setTimeout(flush, 120);
               break;
             case "error":
               failed = true;
@@ -169,8 +214,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
         flush();
         if (!failed) {
-          if (finished || answer.trim()) {
+          if (finished) {
             patchTurn(conversationId, turn.id, { status: "done" });
+          } else if (answer.trim()) {
+            patchTurn(conversationId, turn.id, {
+              status: "error",
+              error: "The answer was cut off before it finished. Try again.",
+            });
           } else {
             patchTurn(conversationId, turn.id, {
               status: "error",

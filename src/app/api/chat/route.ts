@@ -4,6 +4,8 @@ import { SearchError, searchWeb } from "@/server/tavily";
 import { answerMessages, recentHistory, rewriteMessages } from "@/server/prompts";
 
 const MAX_QUERY_CHARS = 2000;
+/** Longest date string accepted from the browser, e.g. "Wednesday, September 30, 2026" */
+const MAX_DATE_CHARS = 40;
 /** How many search results the model reads */
 const MAX_SOURCES = 6;
 
@@ -36,12 +38,18 @@ export async function POST(req: Request) {
   } catch {
     return jsonError("Request body must be JSON.", 400);
   }
+  if (!body || typeof body !== "object") return jsonError("Request body must be a JSON object.", 400);
 
   const query = typeof body.query === "string" ? body.query.trim() : "";
   if (!query) return jsonError("Ask a question first.", 400);
   if (query.length > MAX_QUERY_CHARS) {
     return jsonError(`Questions can be up to ${MAX_QUERY_CHARS} characters.`, 400);
   }
+  const searchHint = typeof body.searchHint === "string" ? body.searchHint.trim() : "";
+  if (searchHint.length > MAX_QUERY_CHARS) {
+    return jsonError(`Search hints can be up to ${MAX_QUERY_CHARS} characters.`, 400);
+  }
+  const date = typeof body.date === "string" && body.date.length <= MAX_DATE_CHARS ? body.date.trim() : "";
 
   // Fail fast with a clear setup message instead of crashing the build at import time
   let config: LLMConfig;
@@ -52,7 +60,6 @@ export async function POST(req: Request) {
   }
 
   const history = recentHistory(body.history);
-  const searchHint = typeof body.searchHint === "string" ? body.searchHint.trim() : "";
 
   // Stop upstream work when the browser disconnects or presses Stop
   const upstream = new AbortController();
@@ -96,7 +103,7 @@ export async function POST(req: Request) {
         });
 
         // 3. Stream the cited answer
-        const prompt = answerMessages({ query, searchQuery, sources, history });
+        const prompt = answerMessages({ query, searchQuery, sources, history, date });
         let wrote = false;
         for await (const content of stream(config, prompt, { signal: upstream.signal })) {
           wrote = true;

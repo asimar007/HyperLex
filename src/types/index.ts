@@ -49,6 +49,8 @@ export interface ChatRequestBody {
   query: string;
   searchHint?: string;
   history?: HistoryItem[];
+  /** The user's local date, e.g. "Friday, December 11, 2026" */
+  date?: string;
 }
 
 /** Newline-delimited JSON events streamed by /api/chat */

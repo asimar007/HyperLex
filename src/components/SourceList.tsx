@@ -81,13 +81,13 @@ export default function SourceList({
       {sources.length > COLLAPSED && (
         <button
           type="button"
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setExpanded(!showAll)}
           aria-expanded={showAll}
           aria-controls={list}
           className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-b-2xl border-t border-rule px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/5"
         >
-          {expanded ? "Show fewer sources" : `Show all ${sources.length} sources`}
-          <ChevronDown size={14} className={classNames("transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+          {showAll ? "Show fewer sources" : `Show all ${sources.length} sources`}
+          <ChevronDown size={14} className={classNames("transition-transform", showAll && "rotate-180")} aria-hidden="true" />
         </button>
       )}
     </section>

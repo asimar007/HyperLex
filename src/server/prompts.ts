@@ -85,11 +85,14 @@ export function answerMessages({
   searchQuery,
   sources,
   history,
+  date,
 }: {
   query: string;
   searchQuery: string;
   sources: Source[];
   history: HistoryItem[];
+  /** The user's local date; falls back to today in UTC */
+  date?: string;
 }): Prompt {
   const contents: Prompt["contents"] = history.flatMap((h) => [
     { role: "user", parts: [{ text: h.query }] },
@@ -111,5 +114,5 @@ export function answerMessages({
     ],
   });
 
-  return { systemInstruction: SYSTEM_PROMPT.replace("{{DATE}}", today()), contents };
+  return { systemInstruction: SYSTEM_PROMPT.replace("{{DATE}}", date || today()), contents };
 }
