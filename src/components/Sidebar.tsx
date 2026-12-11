@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Compass, History, MessageSquare, Newspaper, Plus, Trash2 } from "lucide-react";
 import { useChat } from "@/context/ChatProvider";
 import { classNames } from "@/lib/utils";
+import type { Conversation } from "@/types";
+import DeleteChatDialog from "./DeleteChatDialog";
 import Logo from "./Logo";
 
 export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const recentHeading = useId();
   const { hydrated, conversations, activeId, busyTurnId, setActiveId, deleteConversation } = useChat();
+  const [pendingDelete, setPendingDelete] = useState<Conversation | null>(null);
 
   const recent = useMemo(
     () => [...conversations].sort((a, b) => b.updatedAt - a.updatedAt),
@@ -87,9 +90,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (window.confirm(`Delete "${conversation.title}"?`)) deleteConversation(conversation.id);
-                    }}
+                    onClick={() => setPendingDelete(conversation)}
                     className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                     aria-label={`Delete ${conversation.title}`}
                   >
@@ -101,6 +102,17 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </ul>
         </div>
       </section>
+
+      {pendingDelete && (
+        <DeleteChatDialog
+          title={pendingDelete.title}
+          onConfirm={() => {
+            setPendingDelete(null);
+            deleteConversation(pendingDelete.id);
+          }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </nav>
   );
 }
