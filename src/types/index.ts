@@ -28,14 +28,12 @@ export interface Turn {
   status: TurnStatus;
   error?: string;
   model?: string;
-  createdAt: number;
 }
 
 export interface Conversation {
   id: string;
   title: string;
   turns: Turn[];
-  createdAt: number;
   updatedAt: number;
 }
 

@@ -259,7 +259,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         images: [],
         answer: "",
         status: "searching",
-        createdAt: now,
       };
 
       const existing = options.newConversation
@@ -279,7 +278,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           id: uid(),
           title: text.length > 80 ? `${text.slice(0, 77)}…` : text,
           turns: [turn],
-          createdAt: now,
           updatedAt: now,
         };
         setConversations((prev) => [conversation, ...prev]);

@@ -63,7 +63,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         ref={drawer}
         id="mobile-sidebar"
         aria-label="Navigation"
-        className="drawer fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(19rem,85vw)] max-w-none border-r border-rule bg-rail p-0 text-ink backdrop:bg-black/40 lg:hidden"
+        className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(19rem,85vw)] max-w-none border-r border-rule bg-rail p-0 text-ink backdrop:bg-black/40 lg:hidden"
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDrawer();
         }}

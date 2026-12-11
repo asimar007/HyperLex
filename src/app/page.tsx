@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import Composer from "@/components/Composer";
-import DeleteChatDialog from "@/components/DeleteChatDialog";
+import DeleteChatButton from "@/components/DeleteChatButton";
 import Landing from "@/components/Landing";
 import Thread from "@/components/Thread";
 import { useChat } from "@/context/ChatProvider";
@@ -12,7 +12,6 @@ import Loading from "./loading";
 export default function Home() {
   const { hydrated, active, busyTurnId, ask, stop, deleteConversation } = useChat();
   const [input, setInput] = useState("");
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const submit = () => {
     ask(input);
@@ -29,14 +28,14 @@ export default function Home() {
     <div className="workspace-container flex min-h-[calc(100dvh-65px)] flex-col !pt-4 sm:!pt-6">
       <div className="flex items-center justify-between gap-2 border-b border-rule pb-3">
         <h1 className="section-label">Conversation</h1>
-        <button
-          type="button"
-          onClick={() => setConfirmingDelete(true)}
+        <DeleteChatButton
+          title={active.title}
+          onConfirm={() => deleteConversation(active.id)}
           className="btn-quiet min-h-8 hover:bg-danger/10 hover:text-danger"
         >
           <Trash2 size={14} aria-hidden="true" />
           Delete chat
-        </button>
+        </DeleteChatButton>
       </div>
 
       <Thread conversation={active} />
@@ -46,17 +45,6 @@ export default function Home() {
           <p className="mt-2 text-center text-[11px] text-muted">Verify important claims against the sources.</p>
         </div>
       </div>
-
-      {confirmingDelete && (
-        <DeleteChatDialog
-          title={active.title}
-          onConfirm={() => {
-            setConfirmingDelete(false);
-            deleteConversation(active.id);
-          }}
-          onCancel={() => setConfirmingDelete(false)}
-        />
-      )}
     </div>
   );
 }
